@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediTrack – Medicine Inventory</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- AUTH -->
+<main id="auth" class="auth">
+  <section class="auth-card">
+    <h1>MediTrack</h1>
+    <p class="muted">Sign in to manage your medicine stock.</p>
+    <div class="tabs" id="authTabs">
+      <button class="active" data-mode="login">Sign in</button>
+      <button data-mode="register">Create account</button>
+    </div>
+    <form id="authForm">
+      <label id="nameRow" hidden>Full name<input id="aName" autocomplete="name"></label>
+      <label>Email<input id="aEmail" type="email" required autocomplete="email"></label>
+      <label>Password<input id="aPass" type="password" minlength="4" required autocomplete="current-password"></label>
+      <p id="authErr" class="err" role="alert"></p>
+      <button class="btn primary" id="authBtn">Sign in</button>
+    </form>
+    <p class="muted small">Demo only: accounts are stored in this browser.</p>
+  </section>
+</main>
+
+<!-- APP -->
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="brand">MediTrack</div>
+    <nav id="nav">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="inventory">Inventory</button>
+      <button data-view="scanner">Scan QR / barcode</button>
+      <button data-view="history">Stock history</button>
+    </nav>
+    <button class="btn ghost" id="logout">Sign out</button>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h2 id="title">Dashboard</h2>
+      <div class="toggles">
+        <label class="switch" title="Expiry and stock alerts">
+          <input type="checkbox" id="notifyToggle"><span class="track"></span>
+          <span class="switch-label">Notifications</span>
+        </label>
+        <label class="switch" title="Dark mode">
+          <input type="checkbox" id="themeToggle"><span class="track"></span>
+          <span class="switch-label">Dark mode</span>
+        </label>
+      </div>
+    </header>
+
+    <section id="view-dashboard" class="view">
+      <div class="stats" id="stats"></div>
+      <div class="two">
+        <div class="panel"><h3>Needs attention</h3><div id="alerts"></div></div>
+        <div class="panel"><h3>Recent stock activity</h3><div id="recent"></div></div>
+      </div>
+    </section>
+
+    <section id="view-inventory" class="view" hidden>
+      <div class="bar">
+        <input id="search" placeholder="Search name or barcode">
+        <select id="fType"></select>
+        <select id="fStatus">
+          <option value="">All status</option>
+          <option value="ok">In stock</option>
+          <option value="low">Low stock</option>
+          <option value="out">Out of stock</option>
+          <option value="expiring">Expiring soon</option>
+          <option value="expired">Expired</option>
+        </select>
+        <button class="btn primary" id="addBtn">Add medicine</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Medicine</th><th>Type</th><th>Stock</th><th>Expiry</th><th>Status</th><th></th></tr></thead>
+          <tbody id="medBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-scanner" class="view" hidden>
+      <div class="panel scan">
+        <video id="video" playsinline muted></video>
+        <p id="scanMsg" class="muted">Camera is off.</p>
+        <div class="bar">
+          <button class="btn primary" id="scanStart">Start camera</button>
+          <button class="btn ghost" id="scanStop">Stop</button>
+        </div>
+        <div class="bar">
+          <input id="manualCode" placeholder="Or type / paste a code">
+          <button class="btn" id="manualBtn">Look up</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-history" class="view" hidden>
+      <div class="bar">
+        <select id="hType">
+          <option value="">All changes</option><option value="in">Stock in</option>
+          <option value="out">Stock out</option><option value="adjust">Adjustments</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Medicine</th><th>Change</th><th>Balance</th><th>Note</th><th>By</th></tr></thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Medicine dialog -->
+<dialog id="medDlg">
+  <form id="medForm" method="dialog">
+    <h3 id="medTitle">Add medicine</h3>
+    <div class="grid">
+      <label>Name<input id="mName" required></label>
+      <label>Barcode / QR value<input id="mCode"></label>
+      <label>Type<select id="mType"></select></label>
+      <label>Unit<select id="mUnit"></select></label>
+      <label>Quantity<input id="mQty" type="number" min="0" value="0" required></label>
+      <label>Low-stock level<input id="mMin" type="number" min="0" value="10" required></label>
+      <label>Expiry date<input id="mExp" type="date" required></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" id="medSave" value="save">Save medicine</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Stock dialog -->
+<dialog id="stockDlg">
+  <form id="stockForm" method="dialog">
+    <h3 id="stockTitle">Update stock</h3>
+    <p class="muted" id="stockInfo"></p>
+    <div class="grid">
+      <label>Action
+        <select id="sAction"><option value="in">Add stock</option><option value="out">Use / remove stock</option><option value="adjust">Set exact count</option></select>
+      </label>
+      <label>Amount<input id="sAmt" type="number" min="0" value="1" required></label>
+      <label class="wide">Note<input id="sNote" placeholder="e.g. new delivery, dispensed"></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" value="save">Update stock</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
